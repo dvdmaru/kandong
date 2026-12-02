@@ -364,4 +364,4 @@ print('Built 3 articles, FAQ, article index, sitemap and llms.txt')
 
 # Blog content is bundled into the Worker, never exposed as future static pages.
 from build_blog import build_blog
-build_blog(render, PUBLIC, BASE, DOWNLOAD)
+build_blog(render, PUBLIC, BASE, DOWNLOAD, band, button)

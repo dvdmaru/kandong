@@ -6,10 +6,14 @@ import re
 from datetime import datetime
 
 
-def build_blog(render, public, base, download):
+def build_blog(render, public, base, download, band, button):
     root = public.parent
     posts = []
-    cta = f'<aside class="band"><h2>從自己的影片開始</h2><p><a href="/guide/">看圖文教學</a>　<a href="{download}">下載看懂最新版</a></p></aside>'
+    cta = band('用自己的影片試一次', '先完成設定，再依字幕狀況選擇做法。',
+               [button('/guide/', '看圖文教學'), button(download, '下載看懂最新版', light=True),
+                button('/blog/', '回部落格', light=True)])
+    index_cta = band('用自己的影片試一次', '先完成設定，再依字幕狀況選擇做法。',
+                     [button('/guide/', '看圖文教學'), button(download, '下載看懂最新版', light=True)])
     for source in sorted((root / 'content' / 'blog').glob('*.json')):
         post = json.loads(source.read_text())
         assert re.fullmatch(r'[a-z0-9-]+', post['slug']), source
@@ -30,9 +34,6 @@ def build_blog(render, public, base, download):
         source_html = '<section class="sources"><h2>資料來源</h2><ul>' + ''.join(
             f'<li><a href="{html.escape(s["url"], quote=True)}">{html.escape(s["label"])}</a></li>'
             for s in post['sources']) + '</ul></section>'
-        cta = (f'<aside class="band"><h2>用自己的影片試一次</h2><p>先完成設定，再依字幕狀況選擇做法。</p>'
-               f'<p><a href="/guide/">看圖文教學</a>　<a href="{download}">下載看懂最新版</a>　'
-               '<a href="/blog/">回部落格</a></p></aside>')
         cover = f'/img/blog/{post["slug"]}.png'
         visual = f'<figure class="blog-cover"><img src="{cover}" width="1200" height="630" alt="{html.escape(post["coverAlt"], quote=True)}"><figcaption>看懂原創示意圖</figcaption></figure>'
         document = render(path, post['title'], post['description'], html.escape(post['answer']),
@@ -48,7 +49,7 @@ def build_blog(render, public, base, download):
                      '本機與雲端翻譯怎麼選、字幕格式與同步怎麼處理，以及語音辨識、譯文快取與人名校對的深入指南。',
                      '已有文字字幕就從字幕開始；沒有文字字幕才需要聽寫。看懂部落格把模型、字幕與譯文品質的問題拆開說，幫你找到適合手邊影片的做法。',
                      '<div class="blog-list"><!-- published-posts --></div>', width='wide',
-                     eyebrow='看懂部落格', after=cta, write=False)
+                     eyebrow='看懂部落格', after=index_cta, write=False)
     output = root / 'generated'
     output.mkdir(exist_ok=True)
     (output / 'blog.json').write_text(json.dumps({'posts': posts, 'index': listing}, ensure_ascii=False, indent=2) + '\n')

@@ -40,13 +40,28 @@ for (const route of routes) {
       if(/\d/.test(value)&&!n.parentElement.closest('script,style')) numbers.push({tag:n.parentElement.tagName,text:value,
         tokens:value.match(/\d+(?:[.／–x-]\d+)*(?:GB|MB|B|x|%|秒|句)?/g)});
     }
+    const lum = color => {
+      const parts=color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4});
+      return parts[0]*0.2126+parts[1]*0.7152+parts[2]*0.0722;
+    };
+    const ctaLinks=[...document.querySelectorAll('.band a')].map(n=>{
+      const style=getComputedStyle(n), foreground=lum(style.color);
+      let node=n, bg=style.backgroundColor;
+      while(bg==='rgba(0, 0, 0, 0)'&&node.parentElement){node=node.parentElement;bg=getComputedStyle(node).backgroundColor;}
+      const background=lum(bg);
+      return {href:n.getAttribute('href'),text:text(n),contrast:(Math.max(foreground,background)+0.05)/(Math.min(foreground,background)+0.05)};
+    });
     const h1=document.querySelector('h1');
     return {title:document.title,h1:text(h1),h1count:document.querySelectorAll('h1').length,
       nextAfterH1:h1.nextElementSibling?.className,quickAnswer:document.querySelector('.quick-answer')?.textContent,
-      canonical:document.querySelector('link[rel="canonical"]')?.href,blocks,faq,refs,numbers,
+      canonical:document.querySelector('link[rel="canonical"]')?.href,blocks,faq,refs,numbers,ctaLinks,
       images:[...document.images].map(n=>({src:n.getAttribute('src'),loaded:n.complete&&n.naturalWidth>0}))};
   });
   assert.equal(info.h1count,1,route+' h1');
+  if(route.startsWith('/blog/')) {
+    assert.ok(info.ctaLinks.length>=2,route+' teaching/download actions');
+    for(const link of info.ctaLinks) assert.ok(link.contrast>=4.5,route+' visible CTA: '+link.text);
+  }
   assert.equal(info.canonical,'https://kandong.twtools.cc'+route);
   const schemaFAQ=info.blocks.filter(n=>n['@type']==='FAQPage');
   assert.equal(schemaFAQ.length,info.faq.length?1:0,route+' FAQ exists iff rendered');

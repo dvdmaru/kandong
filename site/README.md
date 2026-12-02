@@ -35,7 +35,7 @@ node site/tools/test-blog-schedule.mjs
 PREVIEW_AT=2026-12-23T10:00:00+08:00 node site/tools/preview-blog.mjs
 ```
 
-這個覆寫時間只存在於本機預覽程式；正式 Worker 沒有時間覆寫參數。預覽預設只監聽 `127.0.0.1:7836`。
+每次重建內容後，先停止並重啟預覽程序，讓它載入新的 bundle。這個覆寫時間只存在於本機預覽程式；正式 Worker 沒有時間覆寫參數。預覽預設只監聽 `127.0.0.1:7836`。
 
 另可使用 `wrangler dev --local` 驗證真正的 Worker 呼叫介面。部署設定將 `/blog`、`/blog/*`、`/sitemap.xml`、`/llms.txt` 交給 Worker，其餘靜態資產沿用原本路徑。
 
