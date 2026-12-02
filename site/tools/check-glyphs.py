@@ -8,6 +8,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 import argparse
 import json
+import os
 import opencc
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,10 +73,16 @@ for path in sorted((ROOT / 'public').rglob('*')):
         page.feed(raw)
         raw = ' '.join(page.parts)
     checks.append({'file': str(path.relative_to(ROOT)), 'simplified_only': issues(raw)})
+bundle = ROOT / 'generated/blog.json'
+if bundle.exists():
+    for post in json.loads(bundle.read_text())['posts']:
+        page = Text()
+        page.feed(post['html'])
+        checks.append({'file': post['path'], 'simplified_only': issues(' '.join(page.parts))})
 result = {'negative_control': {'text': bad, 'detected': issues(bad), 'exit_code_expected': 1},
           'traditional_control_pass': True, 'checks': checks,
           'limitations': 'Checks Simplified-only glyphs in page text and metadata; does not decide regional wording or Traditional variant preference.'}
-out = ROOT / 'editorial/evidence'
+out = Path(os.environ.get('QA_OUTPUT_DIR', str(ROOT / 'editorial/evidence')))
 out.mkdir(parents=True, exist_ok=True)
 (out / 'glyphs.json').write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
 print(json.dumps(result, ensure_ascii=False))

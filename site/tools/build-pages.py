@@ -150,7 +150,7 @@ FAVICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox
            "font-weight='900'%3E懂%3C/text%3E%3C/svg%3E")
 FONTS = ('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900'
          '&family=Noto+Serif+TC:wght@900&family=JetBrains+Mono:wght@500&display=swap')
-NAV = [('/guide/', '圖文教學'), ('/articles/', '字幕指南'), ('/faq/', '常見問題')]
+NAV = [('/blog/', '部落格'), ('/guide/', '圖文教學'), ('/articles/', '字幕指南'), ('/faq/', '常見問題')]
 
 # One header and footer for every page, styled by /site.css.
 def site_header(path):
@@ -191,16 +191,16 @@ def band(title, text, buttons):
 
 
 def render(path, title, description, answer, body, article=False, faq=None, heading=None,
-           eyebrow='', width='article', after=''):
+           eyebrow='', width='article', after='', published=None, image_path='/img/watching.jpg', write=True):
     url = BASE + path
     schemas = []
     if article:
         schemas.append({'@type': 'Article', '@id': url + '#article', 'headline': title,
                         'description': description, 'inLanguage': 'zh-TW',
-                        'datePublished': STAMP, 'dateModified': UPDATED.get(path, DATE) + 'T23:45:00+08:00',
+                        'datePublished': published or STAMP, 'dateModified': published or (UPDATED.get(path, DATE) + 'T23:45:00+08:00'),
                         'author': {'@type': 'Organization', 'name': '看懂 KanDong', 'url': BASE + '/'},
                         'publisher': {'@type': 'Organization', 'name': '看懂 KanDong', 'url': BASE + '/'},
-                        'mainEntityOfPage': url, 'image': [BASE + '/img/watching.jpg'],
+                        'mainEntityOfPage': url, 'image': [BASE + image_path],
                         'isAccessibleForFree': True})
     if faq:
         schemas.append({'@type': 'FAQPage', '@id': url + '#faq', 'mainEntity': [
@@ -221,7 +221,7 @@ def render(path, title, description, answer, body, article=False, faq=None, head
 <meta property="og:title" content="{html.escape(title, quote=True)}">
 <meta property="og:description" content="{html.escape(description, quote=True)}">
 <meta property="og:url" content="{url}"><meta property="og:site_name" content="看懂 KanDong">
-<meta property="og:image" content="{BASE}/img/og.png"><meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="{BASE}{image_path if published else "/img/og.png"}"><meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -247,9 +247,11 @@ gtag('config', '{GA}');
 {SITE_FOOTER}
 </body></html>
 '''
-    target = PUBLIC / path.strip('/') / 'index.html'
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(document)
+    if write:
+        target = PUBLIC / path.strip('/') / 'index.html'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(document)
+    return document
 
 
 ARTICLE_EYEBROW = f'<a href="/articles/">字幕指南</a>　／　<time datetime="{DATE}">{DATE}</time>'
@@ -291,7 +293,7 @@ render('/articles/', '字幕指南：從沒有中文字幕，到看懂外語影�
        after=band('選模型、卡關排查', '8GB／16GB 該選哪個模型、字幕沒出現、人名被音譯，都整理在常見問題。',
                   [button('/faq/#models', '看常見問題'), button('/guide/', '圖文教學', light=True)]))
 
-routes = ['/', '/guide/', '/articles/'] + ['/articles/' + p['slug'] + '/' for p in PAGES] + ['/faq/']
+routes = ['/', '/guide/', '/articles/', '/blog/'] + ['/articles/' + p['slug'] + '/' for p in PAGES] + ['/faq/']
 (PUBLIC / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{BASE}{r}</loc><lastmod>{UPDATED.get(r, DATE)}</lastmod></url>\n' for r in routes) + '</urlset>\n')
 (PUBLIC / 'llms.txt').write_text(f'''# 看懂 KanDong
 
@@ -304,6 +306,9 @@ routes = ['/', '/guide/', '/articles/'] + ['/articles/' + p['slug'] + '/' for p 
 
 ## 影片與字幕問題
 ''' + ''.join(f'- [{p["title"]}]({BASE}/articles/{p["slug"]}/)：{p["description"]}\n' for p in PAGES) + f'''
+## 部落格
+- [看懂部落格]({BASE}/blog/)：影片字幕、模型選擇與翻譯品質的深入指南。
+
 ## 使用支援
 - [常見問題]({BASE}/faq/)：8GB／16GB 模型建議、Hy-MT2 與 Whisper 分工、人名音譯、在播放器裡換模型與連其他伺服器、雲端 API 選項與費用估算、連線、快取與本機處理的前提。
 - [原始碼與 README](https://github.com/dvdmaru/kandong)：功能、唯一引用的產品實測條件與已知限制。
@@ -356,3 +361,7 @@ for legacy in ['index.html', 'guide/index.html']:
         content = content.replace('</head>', '\n<!-- editorial-faq:start -->\n<script type="application/ld+json">' + schema + '</script>\n<!-- editorial-faq:end -->\n</head>')
     target.write_text(content)
 print('Built 3 articles, FAQ, article index, sitemap and llms.txt')
+
+# Blog content is bundled into the Worker, never exposed as future static pages.
+from build_blog import build_blog
+build_blog(render, PUBLIC, BASE, DOWNLOAD)

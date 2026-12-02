@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE
   ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const root = path.resolve(import.meta.dirname, '..');
-const out = path.join(root, 'editorial/evidence');
+const out = process.env.QA_OUTPUT_DIR || path.join(root, 'editorial/evidence');
 await fs.mkdir(out, {recursive:true});
 const base = process.env.SITE_URL || 'http://127.0.0.1:7826';
-const xml = await fs.readFile(path.join(root, 'public/sitemap.xml'), 'utf8');
+const xml = await (await fetch(base+'/sitemap.xml')).text();
 const routes = [...xml.matchAll(/<loc>https:\/\/kandong\.twtools\.cc([^<]*)<\/loc>/g)].map(m=>m[1]);
-const browser = await chromium.launch({headless:true});
+const browser = await chromium.launch({headless:true, ...(process.env.CHROME_CHANNEL ? {channel:process.env.CHROME_CHANNEL}: {})});
 const results = {base, checkedAt: new Date().toISOString(), pages:[], links:[], numbers:[]};
 const resources = new Set(['/llms.txt','/robots.txt','/sitemap.xml']);
 const failures = [];
@@ -51,7 +51,7 @@ for (const route of routes) {
   const schemaFAQ=info.blocks.filter(n=>n['@type']==='FAQPage');
   assert.equal(schemaFAQ.length,info.faq.length?1:0,route+' FAQ exists iff rendered');
   if(info.faq.length) assert.deepEqual(schemaFAQ[0].mainEntity.map(n=>({q:n.name,a:n.acceptedAnswer.text})),info.faq,route+' FAQ exact text');
-  if(route.startsWith('/articles/')&&route!='/articles/' || route==='/faq/') {
+  if(route.startsWith('/articles/')&&route!='/articles/' || route==='/faq/' || route.startsWith('/blog/')&&route!='/blog/') {
     assert.equal(info.blocks.filter(n=>n['@type']==='Article').length,1,route+' Article');
     assert.equal(info.nextAfterH1,'quick-answer');
     const article=info.blocks.find(n=>n['@type']==='Article');

@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 import datetime
 import json
+import os
 import subprocess
 from urllib.parse import urlsplit, urlunsplit
 
@@ -23,6 +24,11 @@ class Links(HTMLParser):
 for page in (ROOT / 'public').rglob('*.html'):
     Links().feed(page.read_text())
 
+
+bundle = ROOT / 'generated/blog.json'
+if bundle.exists():
+    for post in json.loads(bundle.read_text())['posts']:
+        Links().feed(post['html'])
 
 def check(url):
     binary = '/resolve/' in url or '/releases/latest/download/' in url
@@ -47,7 +53,7 @@ with ThreadPoolExecutor(max_workers=4) as pool:
     results = list(pool.map(check, sorted(links)))
 report = {'checkedAt': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(),
           'results': results, 'pass': all(200 <= r['status'] < 300 and r['curl_exit'] == 0 for r in results)}
-target = ROOT / 'editorial/evidence/external-links.json'
+target = Path(os.environ.get('QA_OUTPUT_DIR', str(ROOT / 'editorial/evidence'))) / 'external-links.json'
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 print(json.dumps(report, ensure_ascii=False))
