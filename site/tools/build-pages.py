@@ -8,7 +8,7 @@ BASE = 'https://kandong.twtools.cc'
 DATE = '2026-10-24'
 STAMP = DATE + 'T23:45:00+08:00'
 # 內容有改過的頁面：sitemap lastmod 與 dateModified 用這裡的日期，沒列到的沿用 DATE
-UPDATED = {'/articles/auto-chinese-subtitles/': '2026-11-05', **{path: '2026-11-12' for path in ('/', '/guide/', '/faq/')}}
+UPDATED = {'/blog/': '2026-12-03', '/articles/auto-chinese-subtitles/': '2026-11-05', **{path: '2026-11-12' for path in ('/', '/guide/', '/faq/')}}
 REV = '7effeb9e3da2fde611f6f068cf71198e98e6a9ff'
 REPO = f'https://github.com/dvdmaru/kandong/blob/{REV}'
 README = REPO + '/README.md'

@@ -44,6 +44,8 @@ export async function handleRequest(request, env, now = Date.now()) {
     if (!asset.ok) return asset;
     let body = await asset.text();
     if (path === '/sitemap.xml') {
+      const latest = posts.at(-1);
+      if (latest) body = body.replace(/(<loc>https:\/\/kandong\.twtools\.cc\/blog\/<\/loc><lastmod>)[^<]*(<\/lastmod>)/, (_, start, end) => start + latest.publishAt + end);
       body = body.replace('</urlset>', posts.map(post => `<url><loc>${BASE}${post.path}</loc><lastmod>${post.publishAt}</lastmod></url>\n`).join('') + '</urlset>');
     } else {
       body += '\n## 已發布部落格文章\n' + posts.map(post => `- [${post.title}](${BASE}${post.path})：${post.description}\n`).join('');

@@ -28,6 +28,10 @@ for (let i=0; i<blog.posts.length; i++) {
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('cache-control'), 'no-store');
       const text = await response.text();
+      if (resource === '/sitemap.xml') {
+        const expectedLastmod = visible.at(-1)?.publishAt || '2026-12-03';
+        assert.ok(text.includes('<loc>https://kandong.twtools.cc/blog/</loc><lastmod>' + expectedLastmod + '</lastmod>'), 'Blog index lastmod follows published articles only');
+      }
       for (const p of blog.posts) {
         assert.equal(text.includes(p.path), visible.includes(p), `${resource}, ${p.slug}, ${new Date(now).toISOString()}`);
         if (!visible.includes(p)) assert.ok(!text.includes(p.title), 'No future titles in discovery resources');
@@ -55,6 +59,15 @@ for (let i=0; i<blog.posts.length; i++) {
   assert.equal(after404.status,200,'A pre-release cached miss cannot block publication');
 }
 const epoch=Date.parse('2026-12-03T10:00:00+08:00');
+for (const post of blog.posts) {
+  const slug=post.slug;
+  for (const pathname of [`/%62log/${slug}/`, `/blog%2f${slug}/`, `/blog//${slug}/`, `/blog/${slug}%2f`, `/blog/${slug.toUpperCase()}/`, `/BLOG/${slug}/`]) {
+    const response=await get(pathname,epoch);
+    assert.equal(response.status,404,`No future body through ${pathname}`);
+    assert.ok(!(await response.text()).includes(post.title));
+  }
+}
+
 for(const p of ['/generated/blog.json','/content/blog/local-vs-cloud-subtitle-translation.json','/worker.mjs']) {
   assert.equal((await get(p,epoch)).status,404,'Bundled source must not be a public asset');
 }
